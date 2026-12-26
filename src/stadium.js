@@ -1,5 +1,7 @@
 // Stands, roof, floodlights, screens and the crowd.
 import * as T from 'three';
+import { buildFlags } from './flags.js';
+import { FLAGS } from './settings.js';
 
 const HX = 41, HZ = 60, R0 = 9;                                            // inner edge of the stands
 function ring(d, n = 40) {                                                 // rounded rectangle, d metres outside the inner edge
@@ -100,20 +102,24 @@ function buildCrowd(G, atlas) {
   for (let i = 0; i < n; i++) { P.set([S[i * 5], S[i * 5 + 1], S[i * 5 + 2], S[i * 5 + 4]], i * 4); const q = Math.random(), c = pal[cum.findIndex(v => q < v)]; C.set([...c.map(v => v * (.8 + Math.random() * .4)), skin[Math.random() * 6 | 0]], i * 4); K.set([Math.random(), Math.random() * 8 | 0, Math.random()], i * 3); }
   const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0], 3)); g.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
   g.setAttribute('ip', new T.InstancedBufferAttribute(P, 4)); g.setAttribute('ic', new T.InstancedBufferAttribute(C, 4)); g.setAttribute('ik', new T.InstancedBufferAttribute(K, 3)); g.instanceCount = n;
-  atlas.anisotropy = 4; atlas.colorSpace = T.NoColorSpace; const uT = { value: 0 }, uHype = { value: .6 };
-  const m = new T.ShaderMaterial({ uniforms: { uT, uHype, tA: { value: atlas } }, alphaToCoverage: true, side: T.DoubleSide,
-    vertexShader: /* glsl */`attribute vec4 ip,ic; attribute vec3 ik; uniform float uT,uHype; varying vec2 vU,vR; varying vec4 vC; varying float vL,vF;
+  atlas.anisotropy = 4; atlas.colorSpace = T.NoColorSpace; const uT = { value: 0 }, uHype = { value: .6 }, uCheer = { value: 0 }, uWave = { value: -9 }, uBeat = { value: 0 };
+  const rows = []; for (let i = 0; i < n * 5; i += 5) if (S[i + 1] < LOW.y + LOW.dy * 16 || S[i + 1] > UP.y + UP.dy * 2) rows.push(i); const flags = []; for (let i = 0; i < FLAGS; i++) { const q = rows[Math.floor((i + Math.random()) / FLAGS * rows.length)]; flags.push([S[q], S[q + 1], S[q + 2], S[q + 4]]); } buildFlags(G, flags, uHype, uT);
+  const m = new T.ShaderMaterial({ uniforms: { uT, uHype, uCheer, uWave, uBeat, tA: { value: atlas } }, alphaToCoverage: true, side: T.DoubleSide,
+    vertexShader: /* glsl */`attribute vec4 ip,ic; attribute vec3 ik; uniform float uT,uHype,uCheer,uWave,uBeat; varying vec2 vU,vR; varying vec4 vC; varying float vL,vF;
       float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
       void main(){ float ph=ik.x*6.283, beat=floor(uT*(1.1+ik.z*.8)+ik.x*9.); float pose=mod(ik.y+floor(h(vec2(ik.x,beat))*3.),8.);
         float jump=abs(sin(uT*(3.6+ik.z*2.)+ph))*.17*uHype*step(.45,ik.z); float sway=sin(uT*1.6+ph)*.05;
+        float dw=abs(mod(atan(ip.z,ip.x)-uWave+3.14159,6.28318)-3.14159), wv=step(-8.,uWave)*smoothstep(.34,.06,dw+(ik.x-.5)*.08);                 // stadium wave
+        float up=max(step(ik.z*.93+.03,uCheer),step(.5,wv)); float arms=floor(h(vec2(ik.x*7.,floor(uT*(2.+ik.z))))*3.); pose=mix(pose,arms<.5?0.:arms<1.5?4.:7.,up);   // arms up!
+        jump+=wv*.30+uBeat*.10*step(ik.x,.6)+uCheer*step(ik.z*.93+.03,uCheer)*abs(sin(uT*(6.5+ik.x*2.)+ph))*.24;
         vec3 to=cameraPosition-ip.xyz; vec2 f=normalize(to.xz); vec3 r=vec3(f.y,0.,-f.x);
         float s=.92+ik.x*.14; vec3 p=ip.xyz+r*((position.x)*1.24*s+sway*position.y)+vec3(0.,(position.y*2.48-.04)*s*.80+jump-.12,0.);
         vU=vec2((uv.x+pose)/8.,uv.y); vR=uv; vC=ic; vL=ip.w;
-        float w=floor(uT*9.); vF=step(.99955,h(vec2(ik.x*91.+ik.z,w)));                                   // camera flash!
+        float w=floor(uT*9.); vF=step(.99955-.0022*uCheer,h(vec2(ik.x*91.+ik.z,w)));                                   // camera flash!
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
     fragmentShader: /* glsl */`uniform sampler2D tA; varying vec2 vU,vR; varying vec4 vC; varying float vL,vF;
       void main(){ vec4 a=texture2D(tA,vU); float al=clamp((a.a-.5)/max(fwidth(a.a),.0001)+.5,0.,1.); float fl=vF*smoothstep(.16,.0,length((vR-vec2(.5,.66))*vec2(1.,2.)));
         if(al<.05&&fl<.01) discard; vec3 sk=mix(vec3(.16,.075,.04),vec3(.78,.48,.33),vC.a); vec3 base=mix(vec3(.018,.02,.03),vC.rgb,a.g); base=mix(base,sk,a.b);
         vec3 c=base*a.r*a.r*(1.05*vL)*(.30+.70*smoothstep(.05,.55,vR.y)); c+=fl*vec3(40.,44.,52.); gl_FragColor=vec4(c,max(al,fl)); }` });
-  const mesh = new T.Mesh(g, m); mesh.frustumCulled = false; G.add(mesh); return { mesh, uT, uHype, count: n };
+  const mesh = new T.Mesh(g, m); mesh.frustumCulled = false; G.add(mesh); return { mesh, uT, uHype, uCheer, uWave, uBeat, count: n };
 }
