@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Superhero Soccer</title>
+<meta name="claude:search" content="Superhero Soccer: a 3D soccer game for the keyboard. A caped superhero runs, kicks and steers a flying ball past silver robots, then becomes a jetpack goalie. Fireballs, three superpowers, a night stadium, first to 3 goals lifts the trophy.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="load"><h1>Superhero Soccer</h1><div class="bar"><i id="bar"></i></div><p id="msg">Turning on the floodlights</p></div>
+<header id="score"><span>Hero <b id="sh">0</b></span><span><b id="sr">0</b> Robots</span></header>
+<section id="power" aria-label="Superpowers"><div class="bar"><i id="fill"></i></div><div id="powers"></div></section>
+<div id="kick" hidden><div class="bar"><i id="kfill"></i></div>Kick power</div>
+<p id="hint" hidden></p>
+<div id="big" role="status"></div>
+<main id="menu" hidden><h1 id="mt"></h1><p id="mp"></p><button id="play">Play</button>
+<dl id="keys"><div><dt>Arrows or WASD</dt><dd>Run, steer the ball, fly</dd></div><div><dt>Space</dt><dd>Hold and let go to kick. Jetpack boost</dd></div><div><dt>1, 2, 3</dt><dd>Lightning, shield, slow motion</dd></div></dl></main>
+<details id="credits"><summary>Credits</summary><p>Game design: Itai. Robot body by Juan Linietsky and Fernando Miguel Calabró, from the <a href="https://github.com/godotengine/tps-demo">Godot TPS demo</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC-BY 3.0</a>, changed: new head, silver finish, spare parts used for the jetpack. People made with MakeHuman (CC0). Hero moves by Quaternius (CC0). Kick from mocap.cs.cmu.edu, created with funding from NSF EIA-0196217.</p></details>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

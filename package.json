@@ -1,0 +1,32 @@
+{
+  "name": "superhero_soccer",
+  "version": "1.0.0",
+  "description": "Our project with my 7 years old to create a super game",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/annabrest/superhero_soccer.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/annabrest/superhero_soccer/issues"
+  },
+  "homepage": "https://github.com/annabrest/superhero_soccer#readme",
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "sharp": "^0.35.6",
+    "vite": "^8.4.6"
+  },
+  "type": "module"
+}
