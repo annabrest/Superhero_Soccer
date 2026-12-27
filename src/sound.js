@@ -4,14 +4,14 @@ const ONE = 'roar cheer party oooh aww whistle fulltime kick tap catch post clan
 const near = (v, a, b) => Math.min(1, Math.max(0, (v - a) / (b - a)));
 
 export function buildSound() {
-  const files = {}, buf = {}, L = {}; let ctx = null, out, low, crowd, fx, muted = false, slow = false, hype = .3;
+  const files = {}, buf = {}, L = {}; let ctx = null, out, low, crowd, fx, muted = false, held = false, slow = false, hype = .3;
   try { muted = localStorage.getItem('mute') === '1'; } catch {}
   for (const n of [...ONE, ...Object.keys(LOOPS)]) files[n] = fetch(`./assets/snd/${n}.mp3`).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).catch(e => (console.warn('no sound: ' + n, e.message), null));
   const ease = (p, v, s = .15) => p.setTargetAtTime(v, ctx.currentTime, s), gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
   const snd = {
     get muted() { return muted; }, get on() { return !!ctx && ctx.state === 'running'; }, get ctx() { return ctx; }, get out() { return out; }, loops: L, played: [],
     unlock() {                                                             // browsers only allow sound after a click or a key
-      if (ctx) { if (ctx.state === 'suspended' && !document.hidden) ctx.resume().catch(() => {}); return; }
+      if (ctx) { if (ctx.state === 'suspended' && !document.hidden && !held) ctx.resume().catch(() => {}); return; }
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; try { ctx = new AC(); } catch { return; }
       const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 5; comp.release.value = .2; out = gain(muted ? 0 : .8, ctx.destination); comp.connect(out);
       low = ctx.createBiquadFilter(); low.type = 'lowpass'; low.frequency.value = 18000; low.connect(comp); crowd = gain(CROWD_VOLUME, low); fx = gain(EFFECTS_VOLUME, comp);
@@ -21,6 +21,7 @@ export function buildSound() {
       snd.played.push(n); if (snd.played.length > 400) snd.played.shift(); if (!snd.on || !buf[n]) return; const s = ctx.createBufferSource(), g = gain(vol, CROWD.has(n) ? crowd : fx); s.buffer = buf[n]; s.playbackRate.value = rate * (slow && n !== 'slow' ? .75 : 1);
       if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); s.connect(p); p.connect(g); } else s.connect(g); s.start(ctx.currentTime + wait); s.onended = () => g.disconnect();
     },
+    pause(v) { held = v; if (ctx) (v ? ctx.suspend() : ctx.resume()).catch(() => {}); },
     mute(v = !muted) { muted = v; try { localStorage.setItem('mute', v ? '1' : '0'); } catch {} if (ctx) ease(out.gain, v ? 0 : .8, .03); return v; },
     update(game, fxs) {                                                    // the crowd listens to the match
       const st = game.state, h = game.hero.pos, z = game.ball.position.z; if (!snd.on) return;
@@ -31,6 +32,6 @@ export function buildSound() {
       set('hum', game.shield > 0 ? .8 : 0); set('burn', f * 1.2, .06); set('jet', game.hero.jet.visible ? .10 + Math.min(1, fxs.thrust) * .5 : 0, .06); if (L.jet) ease(L.jet.s.playbackRate, .85 + Math.min(1.3, fxs.thrust) * .35, .08);
     } };
   for (const e of ['pointerdown', 'pointerup', 'keydown', 'click']) addEventListener(e, () => snd.unlock(), true);
-  document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume().catch(() => {}); });
+  document.addEventListener('visibilitychange', () => { if (ctx) document.hidden || held ? ctx.suspend() : ctx.resume().catch(() => {}); });
   return snd;
 }
